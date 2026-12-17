@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0D47A1" />
-  <title>Open Jiu Jitsu Timer</title>
+  <title>Open Jiu-Jitsu Timer</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
@@ -346,7 +346,7 @@
 <body>
   <header>
     <div class="arc-top"></div>
-    <h1>Open Jiu Jitsu Timer<span>Life Style</span></h1>
+    <h1>Open Jiu-Jitsu Timer<span>Life Style</span></h1>
     <div class="arc-bottom"></div>
   </header>
 
@@ -420,11 +420,11 @@
     const state = {
       exercises: [],
       sequence: [], // { id, name, series, time }
-      prepTime: 10,                // NOVO: tempo de preparação (default 10s)
+      prepTime: 10,
       restBetweenExercises: 15,
       restBetweenCycles: 60,
       totalCycles: 3,
-      // runtime (não persistido)
+      // runtime
       isRunning: false,
       isPaused: false,
       phase: 'idle', // idle | prep | exercise | rest_exercise | rest_cycle | finished
@@ -714,47 +714,53 @@
       else if (phase === 'prep') timerPanel.classList.add('phase-prep');
     }
 
+    // CORRIGIDO: alterna exercícios por série a cada ciclo
     function buildQueue() {
       const blocks = [];
       const seq = state.sequence;
       if (seq.length === 0) return blocks;
 
-      // Bloco de preparação inicial (se prepTime > 0)
       if (state.prepTime > 0) {
-        blocks.push({
-          type: 'prep',
-          time: state.prepTime,
-          cycle: 1
-        });
+        blocks.push({ type: 'prep', time: state.prepTime, cycle: 1 });
       }
 
-      for (let c = 1; c <= state.totalCycles; c++) {
-        for (let i = 0; i < seq.length; i++) {
-          const ex = seq[i];
-          for (let s = 1; s <= ex.series; s++) {
+      // Número de ciclos = max(configurado, maior número de séries entre os exercícios)
+      const maxSeries = Math.max(...seq.map(ex => ex.series));
+      const cyclesToRun = Math.max(state.totalCycles, maxSeries);
+
+      for (let s = 1; s <= cyclesToRun; s++) {
+        // Lista de exercícios que ainda têm a série 's'
+        const activeExercises = seq.filter(ex => s <= ex.series);
+
+        activeExercises.forEach((ex, idx) => {
+          blocks.push({
+            type: 'exercise',
+            name: ex.name,
+            series: s,
+            totalSeries: ex.series,
+            time: ex.time,
+            cycle: s,
+            totalCycles: cyclesToRun
+          });
+
+          // Descanso entre exercícios do mesmo ciclo (exceto o último do ciclo)
+          if (idx < activeExercises.length - 1) {
             blocks.push({
-              type: 'exercise',
-              name: ex.name,
-              series: s,
-              totalSeries: ex.series,
-              time: ex.time,
-              cycle: c,
-              index: i
+              type: 'rest_exercise',
+              time: state.restBetweenExercises,
+              cycle: s,
+              totalCycles: cyclesToRun
             });
-            if (!(i === seq.length - 1 && s === ex.series)) {
-              blocks.push({
-                type: 'rest_exercise',
-                time: state.restBetweenExercises,
-                cycle: c
-              });
-            }
           }
-        }
-        if (c < state.totalCycles) {
+        });
+
+        // Descanso entre ciclos (exceto no último ciclo)
+        if (s < cyclesToRun) {
           blocks.push({
             type: 'rest_cycle',
             time: state.restBetweenCycles,
-            cycle: c
+            cycle: s,
+            totalCycles: cyclesToRun
           });
         }
       }
@@ -851,19 +857,19 @@
       if (currentBlock.type === 'prep') {
         phaseLabel.textContent = 'PREPARAÇÃO';
         timerExName.textContent = 'Prepare-se...';
-        timerInfo.textContent = `Ciclo 1/${state.totalCycles}`;
+        timerInfo.textContent = `Ciclo 1/${currentBlock.totalCycles || state.totalCycles}`;
       } else if (currentBlock.type === 'exercise') {
         phaseLabel.textContent = 'EXERCÍCIO';
         timerExName.textContent = currentBlock.name;
-        timerInfo.textContent = `Série ${currentBlock.series}/${currentBlock.totalSeries} • Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+        timerInfo.textContent = `Série ${currentBlock.series}/${currentBlock.totalSeries} • Ciclo ${currentBlock.cycle}/${currentBlock.totalCycles}`;
       } else if (currentBlock.type === 'rest_exercise') {
         phaseLabel.textContent = 'DESCANSO';
         timerExName.textContent = 'Entre exercícios';
-        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${currentBlock.totalCycles}`;
       } else if (currentBlock.type === 'rest_cycle') {
         phaseLabel.textContent = 'DESCANSO';
         timerExName.textContent = 'Entre ciclos';
-        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${currentBlock.totalCycles}`;
       }
       timerDigits.textContent = formatTime(blockRemaining);
     }
