@@ -278,6 +278,8 @@
     }
     .timer-panel.phase-exercise { border-color: var(--orange); box-shadow: 0 0 24px rgba(255,160,0,.25); }
     .timer-panel.phase-rest { border-color: var(--blue-light); box-shadow: 0 0 24px rgba(21,101,192,.3); }
+    .timer-panel.phase-prep { border-color: var(--orange-light); box-shadow: 0 0 24px rgba(255,193,7,.25); }
+
     .timer-phase-label {
       font-size: 0.7rem;
       text-transform: uppercase;
@@ -310,6 +312,7 @@
     }
     .timer-panel.phase-exercise .timer-digits { color: var(--orange); }
     .timer-panel.phase-rest .timer-digits { color: #64B5F6; }
+    .timer-panel.phase-prep .timer-digits { color: var(--orange-light); }
 
     /* CONTROLS */
     .controls { width: 100%; display: flex; gap: 10px; }
@@ -361,6 +364,10 @@
 
   <!-- CONFIGURAÇÕES -->
   <div class="settings">
+    <div class="setting-field full">
+      <label>Tempo de preparação (s)</label>
+      <input type="number" id="prepTime" min="0" value="10" inputmode="numeric" />
+    </div>
     <div class="setting-field">
       <label>Descanso entre exercícios (s)</label>
       <input type="number" id="restEx" min="0" value="15" inputmode="numeric" />
@@ -413,18 +420,14 @@
     const state = {
       exercises: [],
       sequence: [], // { id, name, series, time }
+      prepTime: 10,                // NOVO: tempo de preparação (default 10s)
       restBetweenExercises: 15,
       restBetweenCycles: 60,
       totalCycles: 3,
       // runtime (não persistido)
       isRunning: false,
       isPaused: false,
-      phase: 'idle', // idle | exercise | rest_exercise | rest_cycle | finished
-      currentCycle: 1,
-      currentIndex: 0,
-      currentSeries: 1,
-      timer: 0,
-      editingId: null,
+      phase: 'idle', // idle | prep | exercise | rest_exercise | rest_cycle | finished
       editingChipName: null
     };
 
@@ -438,6 +441,7 @@
     const btnClear = $('btnClear');
     const chipsArea = $('chipsArea');
     const chipsEmpty = $('chipsEmpty');
+    const prepTimeInput = $('prepTime');
     const restExInput = $('restEx');
     const restCycleInput = $('restCycle');
     const totalCyclesInput = $('totalCycles');
@@ -457,6 +461,7 @@
       const data = {
         exercises: state.exercises,
         sequence: state.sequence,
+        prepTime: state.prepTime,
         restBetweenExercises: state.restBetweenExercises,
         restBetweenCycles: state.restBetweenCycles,
         totalCycles: state.totalCycles
@@ -471,6 +476,7 @@
         const data = JSON.parse(raw);
         if (Array.isArray(data.exercises)) state.exercises = data.exercises;
         if (Array.isArray(data.sequence)) state.sequence = data.sequence;
+        if (typeof data.prepTime === 'number') state.prepTime = data.prepTime;
         if (typeof data.restBetweenExercises === 'number') state.restBetweenExercises = data.restBetweenExercises;
         if (typeof data.restBetweenCycles === 'number') state.restBetweenCycles = data.restBetweenCycles;
         if (typeof data.totalCycles === 'number') state.totalCycles = data.totalCycles;
@@ -511,6 +517,12 @@
     }
 
     // ---------- RENDER CHIPS ----------
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
     function renderChips() {
       chipsArea.querySelectorAll('.chip').forEach(c => c.remove());
       if (state.exercises.length === 0) {
@@ -534,12 +546,6 @@
       renderCombo();
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
     function renderCombo() {
       const current = comboExercise.value;
       comboExercise.innerHTML = '<option value="">Selecione um exercício...</option>';
@@ -557,7 +563,6 @@
       const val = exerciseInput.value.trim();
       if (!val) return;
       if (state.editingChipName) {
-        // edição
         const oldName = state.editingChipName;
         const idx = state.exercises.indexOf(oldName);
         if (idx > -1) {
@@ -566,7 +571,6 @@
             return;
           }
           state.exercises[idx] = val;
-          // atualizar sequência também
           state.sequence.forEach(s => { if (s.name === oldName) s.name = val; });
         }
         state.editingChipName = null;
@@ -673,6 +677,11 @@
 
     // ---------- CONFIG INPUTS ----------
     function bindSettings() {
+      prepTimeInput.addEventListener('change', () => {
+        state.prepTime = Math.max(0, parseInt(prepTimeInput.value, 10) || 0);
+        prepTimeInput.value = state.prepTime;
+        saveState();
+      });
       restExInput.addEventListener('change', () => {
         state.restBetweenExercises = Math.max(0, parseInt(restExInput.value, 10) || 0);
         restExInput.value = state.restBetweenExercises;
@@ -699,16 +708,26 @@
     }
 
     function setPhaseUI(phase) {
-      timerPanel.classList.remove('phase-exercise', 'phase-rest');
+      timerPanel.classList.remove('phase-exercise', 'phase-rest', 'phase-prep');
       if (phase === 'exercise') timerPanel.classList.add('phase-exercise');
       else if (phase === 'rest_exercise' || phase === 'rest_cycle') timerPanel.classList.add('phase-rest');
+      else if (phase === 'prep') timerPanel.classList.add('phase-prep');
     }
 
     function buildQueue() {
-      // Retorna lista linear de "blocos" a executar: { type, name, series, time, cycle, index }
       const blocks = [];
       const seq = state.sequence;
       if (seq.length === 0) return blocks;
+
+      // Bloco de preparação inicial (se prepTime > 0)
+      if (state.prepTime > 0) {
+        blocks.push({
+          type: 'prep',
+          time: state.prepTime,
+          cycle: 1
+        });
+      }
+
       for (let c = 1; c <= state.totalCycles; c++) {
         for (let i = 0; i < seq.length; i++) {
           const ex = seq[i];
@@ -720,11 +739,8 @@
               totalSeries: ex.series,
               time: ex.time,
               cycle: c,
-              index: i,
-              isLastInExercise: s === ex.series,
-              isLastInCycle: (i === seq.length - 1) && (s === ex.series)
+              index: i
             });
-            // descanso entre exercícios (se não for o último bloco do ciclo)
             if (!(i === seq.length - 1 && s === ex.series)) {
               blocks.push({
                 type: 'rest_exercise',
@@ -734,7 +750,6 @@
             }
           }
         }
-        // descanso entre ciclos (se não for o último ciclo)
         if (c < state.totalCycles) {
           blocks.push({
             type: 'rest_cycle',
@@ -753,7 +768,6 @@
 
     function startTimer() {
       if (state.isRunning && !state.isPaused) {
-        // pausar
         state.isPaused = true;
         state.isRunning = false;
         clearInterval(intervalId);
@@ -762,7 +776,6 @@
         return;
       }
       if (state.isPaused) {
-        // continuar
         state.isPaused = false;
         state.isRunning = true;
         btnStart.textContent = 'Pausar';
@@ -770,7 +783,6 @@
         intervalId = setInterval(tick, 1000);
         return;
       }
-      // iniciar do zero
       if (state.sequence.length === 0) {
         alert('Adicione exercícios à sequência antes de iniciar.');
         return;
@@ -783,7 +795,7 @@
       blockRemaining = currentBlock.time;
       state.isRunning = true;
       state.isPaused = false;
-      state.phase = 'exercise';
+      state.phase = currentBlock.type;
       btnStart.textContent = 'Pausar';
       btnStart.classList.remove('paused');
       updateTimerUI();
@@ -813,11 +825,7 @@
       currentBlock = queue[queuePos];
       blockRemaining = currentBlock.time;
       state.phase = currentBlock.type;
-      if (currentBlock.type === 'exercise') {
-        beepTransition();
-      } else {
-        beepTransition();
-      }
+      beepTransition();
       updateTimerUI();
     }
 
@@ -840,7 +848,11 @@
     function updateTimerUI() {
       if (!currentBlock) return;
       setPhaseUI(currentBlock.type);
-      if (currentBlock.type === 'exercise') {
+      if (currentBlock.type === 'prep') {
+        phaseLabel.textContent = 'PREPARAÇÃO';
+        timerExName.textContent = 'Prepare-se...';
+        timerInfo.textContent = `Ciclo 1/${state.totalCycles}`;
+      } else if (currentBlock.type === 'exercise') {
         phaseLabel.textContent = 'EXERCÍCIO';
         timerExName.textContent = currentBlock.name;
         timerInfo.textContent = `Série ${currentBlock.series}/${currentBlock.totalSeries} • Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
@@ -868,7 +880,7 @@
       blockRemaining = 0;
       btnStart.textContent = 'Iniciar';
       btnStart.classList.remove('paused');
-      timerPanel.classList.remove('phase-exercise', 'phase-rest');
+      timerPanel.classList.remove('phase-exercise', 'phase-rest', 'phase-prep');
       phaseLabel.textContent = 'PRONTO';
       timerExName.textContent = '—';
       timerInfo.textContent = '—';
@@ -888,6 +900,7 @@
     // ---------- INIT ----------
     function init() {
       loadState();
+      prepTimeInput.value = state.prepTime;
       restExInput.value = state.restBetweenExercises;
       restCycleInput.value = state.restBetweenCycles;
       totalCyclesInput.value = state.totalCycles;
