@@ -238,9 +238,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 60px;
     }
     .seq-field { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .seq-field label { font-size: 0.58rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+    .seq-field label { font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
     .seq-field input {
       width: 52px;
       background: #000;
@@ -254,6 +255,26 @@
       outline: none;
     }
     .seq-field input:focus { border-color: var(--orange); }
+
+    /* Tempo mm:ss */
+    .seq-time-group { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .seq-time-group label { font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    .seq-time-inputs { display: flex; align-items: center; gap: 2px; }
+    .seq-time-inputs input {
+      width: 38px;
+      background: #000;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 2px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .seq-time-inputs input:focus { border-color: var(--orange); }
+    .seq-time-inputs span { color: var(--orange); font-weight: 900; font-size: 0.9rem; }
+
     .seq-remove {
       background: transparent;
       border: none;
@@ -419,15 +440,14 @@
     const STORAGE_KEY = 'ojj_timer_state_v1';
     const state = {
       exercises: [],
-      sequence: [], // { id, name, series, time }
+      sequence: [], // { id, name, series, time } -> time em segundos
       prepTime: 10,
       restBetweenExercises: 15,
       restBetweenCycles: 60,
       totalCycles: 3,
-      // runtime
       isRunning: false,
       isPaused: false,
-      phase: 'idle', // idle | prep | exercise | rest_exercise | rest_cycle | finished
+      phase: 'idle',
       editingChipName: null
     };
 
@@ -514,6 +534,21 @@
       playBeep(523, 0.18, 0.3);
       setTimeout(() => playBeep(659, 0.18, 0.3), 200);
       setTimeout(() => playBeep(784, 0.4, 0.35), 400);
+    }
+
+    // ---------- HELPERS TEMPO ----------
+    function splitTime(sec) {
+      sec = Math.max(0, parseInt(sec, 10) || 0);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return { m, s };
+    }
+
+    function formatTime(sec) {
+      sec = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
     }
 
     // ---------- RENDER CHIPS ----------
@@ -621,7 +656,7 @@
         id: Date.now() + Math.random().toString(36).slice(2, 6),
         name: name,
         series: 3,
-        time: 30
+        time: 30 // default 30s = 00:30
       };
       state.sequence.push(item);
       saveState();
@@ -635,6 +670,7 @@
         return;
       }
       state.sequence.forEach(item => {
+        const { m, s } = splitTime(item.time);
         const row = document.createElement('div');
         row.className = 'seq-item';
         row.innerHTML = `
@@ -643,9 +679,13 @@
             <label>Séries</label>
             <input type="number" min="1" value="${item.series}" data-field="series" data-id="${item.id}" inputmode="numeric" />
           </div>
-          <div class="seq-field">
-            <label>Tempo(s)</label>
-            <input type="number" min="1" value="${item.time}" data-field="time" data-id="${item.id}" inputmode="numeric" />
+          <div class="seq-time-group">
+            <label>Tempo (mm:ss)</label>
+            <div class="seq-time-inputs">
+              <input type="number" min="0" max="99" value="${m}" data-field="time-min" data-id="${item.id}" inputmode="numeric" title="Minutos" />
+              <span>:</span>
+              <input type="number" min="0" max="59" value="${String(s).padStart(2, '0')}" data-field="time-sec" data-id="${item.id}" inputmode="numeric" title="Segundos" />
+            </div>
           </div>
           <button class="seq-remove" data-id="${item.id}" title="Remover">×</button>
         `;
@@ -660,11 +700,41 @@
       const field = target.dataset.field;
       const item = state.sequence.find(s => s.id === id);
       if (!item) return;
-      let v = parseInt(target.value, 10);
-      if (isNaN(v) || v < 1) v = 1;
-      item[field] = v;
+
+      if (field === 'series') {
+        let v = parseInt(target.value, 10);
+        if (isNaN(v) || v < 1) v = 1;
+        item.series = v;
+      } else if (field === 'time-min' || field === 'time-sec') {
+        const row = target.closest('.seq-time-inputs');
+        const minInput = row.querySelector('[data-field="time-min"]');
+        const secInput = row.querySelector('[data-field="time-sec"]');
+        let m = parseInt(minInput.value, 10);
+        let s = parseInt(secInput.value, 10);
+        if (isNaN(m) || m < 0) m = 0;
+        if (isNaN(s) || s < 0) s = 0;
+        if (s > 59) s = 59;
+        item.time = m * 60 + s;
+        if (item.time < 1) item.time = 1;
+      }
       saveState();
     });
+
+    sequenceList.addEventListener('blur', (e) => {
+      const target = e.target;
+      if (target.tagName !== 'INPUT') return;
+      const field = target.dataset.field;
+      if (field === 'time-sec') {
+        let s = parseInt(target.value, 10);
+        if (isNaN(s) || s < 0) s = 0;
+        if (s > 59) s = 59;
+        target.value = String(s).padStart(2, '0');
+      } else if (field === 'time-min') {
+        let m = parseInt(target.value, 10);
+        if (isNaN(m) || m < 0) m = 0;
+        target.value = String(m);
+      }
+    }, true);
 
     sequenceList.addEventListener('click', (e) => {
       if (e.target.classList.contains('seq-remove')) {
@@ -700,13 +770,6 @@
     }
 
     // ---------- TIMER ----------
-    function formatTime(sec) {
-      sec = Math.max(0, Math.ceil(sec));
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-    }
-
     function setPhaseUI(phase) {
       timerPanel.classList.remove('phase-exercise', 'phase-rest', 'phase-prep');
       if (phase === 'exercise') timerPanel.classList.add('phase-exercise');
@@ -714,22 +777,20 @@
       else if (phase === 'prep') timerPanel.classList.add('phase-prep');
     }
 
-    // CORRIGIDO: alterna exercícios por série a cada ciclo
+    // Alterna exercícios por série a cada ciclo
     function buildQueue() {
       const blocks = [];
       const seq = state.sequence;
       if (seq.length === 0) return blocks;
 
       if (state.prepTime > 0) {
-        blocks.push({ type: 'prep', time: state.prepTime, cycle: 1 });
+        blocks.push({ type: 'prep', time: state.prepTime, cycle: 1, totalCycles: state.totalCycles });
       }
 
-      // Número de ciclos = max(configurado, maior número de séries entre os exercícios)
       const maxSeries = Math.max(...seq.map(ex => ex.series));
       const cyclesToRun = Math.max(state.totalCycles, maxSeries);
 
       for (let s = 1; s <= cyclesToRun; s++) {
-        // Lista de exercícios que ainda têm a série 's'
         const activeExercises = seq.filter(ex => s <= ex.series);
 
         activeExercises.forEach((ex, idx) => {
@@ -743,7 +804,6 @@
             totalCycles: cyclesToRun
           });
 
-          // Descanso entre exercícios do mesmo ciclo (exceto o último do ciclo)
           if (idx < activeExercises.length - 1) {
             blocks.push({
               type: 'rest_exercise',
@@ -754,7 +814,6 @@
           }
         });
 
-        // Descanso entre ciclos (exceto no último ciclo)
         if (s < cyclesToRun) {
           blocks.push({
             type: 'rest_cycle',
