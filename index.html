@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D47A1" />
+  <title>Open Jiu Jitsu Timer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --surface-2: #1a1a1a;
+      --blue: #0D47A1;
+      --blue-light: #1565C0;
+      --orange: #FFA000;
+      --orange-light: #FFC107;
+      --text: #FFFFFF;
+      --text-dim: #B0B0B0;
+      --border: #333333;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 40px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+      width: 100%;
+    }
+    .arc-top {
+      width: 70px;
+      height: 7px;
+      border-radius: 7px 7px 0 0;
+      background: var(--blue);
+      margin: 0 auto 6px;
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--orange);
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    h1 span { color: var(--text); display: block; font-size: 0.85rem; letter-spacing: 3px; margin-top: 2px; }
+    .arc-bottom {
+      width: 70px;
+      height: 5px;
+      border-radius: 0 0 7px 7px;
+      background: var(--blue);
+      margin: 8px auto 0;
+    }
+
+    /* INPUT ROW */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .input-row input {
+      flex: 1;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-row input:focus { border-color: var(--orange); }
+    .btn-ic {
+      width: 52px;
+      min-width: 52px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.4rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .1s, opacity .2s;
+    }
+    .btn-ic:active { transform: scale(0.94); }
+    .btn-ok { background: var(--orange); color: #000; }
+    .btn-clr { background: var(--surface-2); color: var(--text-dim); border: 1.5px solid var(--border); }
+
+    /* CHIPS */
+    .chips-area {
+      width: 100%;
+      min-height: 56px;
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-content: flex-start;
+    }
+    .chips-empty {
+      color: var(--text-dim);
+      font-size: 0.8rem;
+      width: 100%;
+      text-align: center;
+      align-self: center;
+      padding: 8px 0;
+    }
+    .chip {
+      background: var(--blue);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: background .2s, border-color .2s;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.editing { border-color: var(--orange); background: var(--blue-light); }
+    .chip:active { opacity: .8; }
+    .chip .chip-x { color: var(--orange-light); font-weight: 900; font-size: 0.9rem; }
+
+    /* SETTINGS */
+    .settings {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .setting-field { display: flex; flex-direction: column; gap: 4px; }
+    .setting-field.full { grid-column: 1 / -1; }
+    .setting-field label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    .setting-field input {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--orange-light);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      width: 100%;
+    }
+    .setting-field input:focus { border-color: var(--orange); }
+
+    /* COMBO ADD */
+    .combo-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .combo-row select {
+      flex: 1;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 13px 12px;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23FFA000'><path d='M7 10L2 4h10z'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    .combo-row select:focus { border-color: var(--orange); }
+    .btn-add {
+      background: var(--blue-light);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 0 16px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background .2s;
+      white-space: nowrap;
+    }
+    .btn-add:active { background: var(--blue); }
+
+    /* SEQUENCE */
+    .sequence-title {
+      width: 100%;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .sequence-list { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+    .seq-empty { color: var(--text-dim); font-size: 0.8rem; text-align: center; padding: 10px; }
+    .seq-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .seq-name {
+      flex: 1;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--orange-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .seq-field { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .seq-field label { font-size: 0.58rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+    .seq-field input {
+      width: 52px;
+      background: #000;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .seq-field input:focus { border-color: var(--orange); }
+    .seq-remove {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      font-weight: 900;
+    }
+    .seq-remove:active { color: var(--orange); }
+
+    /* TIMER DISPLAY */
+    .timer-panel {
+      width: 100%;
+      background: var(--surface);
+      border: 2px solid var(--blue);
+      border-radius: 20px;
+      padding: 22px 16px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+      transition: background .3s, border-color .3s;
+    }
+    .timer-panel.phase-exercise { border-color: var(--orange); box-shadow: 0 0 24px rgba(255,160,0,.25); }
+    .timer-panel.phase-rest { border-color: var(--blue-light); box-shadow: 0 0 24px rgba(21,101,192,.3); }
+    .timer-phase-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 800;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .timer-ex-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--orange-light);
+      margin-bottom: 4px;
+      min-height: 1.3em;
+    }
+    .timer-info {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      min-height: 1em;
+    }
+    .timer-digits {
+      font-size: 3.6rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .timer-panel.phase-exercise .timer-digits { color: var(--orange); }
+    .timer-panel.phase-rest .timer-digits { color: #64B5F6; }
+
+    /* CONTROLS */
+    .controls { width: 100%; display: flex; gap: 10px; }
+    .btn-ctrl {
+      flex: 1;
+      border: none;
+      border-radius: var(--radius);
+      padding: 16px;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform .1s, opacity .2s;
+    }
+    .btn-ctrl:active { transform: scale(0.97); }
+    .btn-start { background: var(--orange); color: #000; }
+    .btn-start.paused { background: var(--blue-light); color: #fff; }
+    .btn-reset { background: var(--surface-2); color: var(--text-dim); border: 1.5px solid var(--border); flex: 0 0 110px; }
+
+    footer {
+      margin-top: 26px;
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    footer b { color: var(--orange); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="arc-top"></div>
+    <h1>Open Jiu Jitsu Timer<span>Life Style</span></h1>
+    <div class="arc-bottom"></div>
+  </header>
+
+  <!-- INPUT ÚNICO -->
+  <div class="input-row">
+    <input type="text" id="exerciseInput" placeholder="Nome do exercício..." autocomplete="off" />
+    <button class="btn-ic btn-ok" id="btnConfirm" title="Confirmar">✓</button>
+    <button class="btn-ic btn-clr" id="btnClear" title="Limpar">×</button>
+  </div>
+
+  <!-- CHIPS -->
+  <div class="chips-area" id="chipsArea">
+    <div class="chips-empty" id="chipsEmpty">Exercícios do dia aparecerão aqui</div>
+  </div>
+
+  <!-- CONFIGURAÇÕES -->
+  <div class="settings">
+    <div class="setting-field">
+      <label>Descanso entre exercícios (s)</label>
+      <input type="number" id="restEx" min="0" value="15" inputmode="numeric" />
+    </div>
+    <div class="setting-field">
+      <label>Descanso entre ciclos (s)</label>
+      <input type="number" id="restCycle" min="0" value="60" inputmode="numeric" />
+    </div>
+    <div class="setting-field full">
+      <label>Número de ciclos</label>
+      <input type="number" id="totalCycles" min="1" value="3" inputmode="numeric" />
+    </div>
+  </div>
+
+  <!-- COMBO ADD -->
+  <div class="combo-row">
+    <select id="comboExercise">
+      <option value="">Selecione um exercício...</option>
+    </select>
+    <button class="btn-add" id="btnAddSeq">Adicionar</button>
+  </div>
+
+  <!-- SEQUÊNCIA -->
+  <div class="sequence-title">Sequência do Dia</div>
+  <div class="sequence-list" id="sequenceList">
+    <div class="seq-empty">Adicione exercícios à sequência acima</div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="timer-panel" id="timerPanel">
+    <div class="timer-phase-label" id="phaseLabel">PRONTO</div>
+    <div class="timer-ex-name" id="timerExName">—</div>
+    <div class="timer-info" id="timerInfo">—</div>
+    <div class="timer-digits" id="timerDigits">00:00</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-ctrl btn-start" id="btnStart">Iniciar</button>
+    <button class="btn-ctrl btn-reset" id="btnReset">Reset</button>
+  </div>
+
+  <footer>OPEN <b>LIFE STYLE</b></footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------- ESTADO ----------
+    const STORAGE_KEY = 'ojj_timer_state_v1';
+    const state = {
+      exercises: [],
+      sequence: [], // { id, name, series, time }
+      restBetweenExercises: 15,
+      restBetweenCycles: 60,
+      totalCycles: 3,
+      // runtime (não persistido)
+      isRunning: false,
+      isPaused: false,
+      phase: 'idle', // idle | exercise | rest_exercise | rest_cycle | finished
+      currentCycle: 1,
+      currentIndex: 0,
+      currentSeries: 1,
+      timer: 0,
+      editingId: null,
+      editingChipName: null
+    };
+
+    let intervalId = null;
+    let audioCtx = null;
+
+    // ---------- DOM ----------
+    const $ = (id) => document.getElementById(id);
+    const exerciseInput = $('exerciseInput');
+    const btnConfirm = $('btnConfirm');
+    const btnClear = $('btnClear');
+    const chipsArea = $('chipsArea');
+    const chipsEmpty = $('chipsEmpty');
+    const restExInput = $('restEx');
+    const restCycleInput = $('restCycle');
+    const totalCyclesInput = $('totalCycles');
+    const comboExercise = $('comboExercise');
+    const btnAddSeq = $('btnAddSeq');
+    const sequenceList = $('sequenceList');
+    const timerPanel = $('timerPanel');
+    const phaseLabel = $('phaseLabel');
+    const timerExName = $('timerExName');
+    const timerInfo = $('timerInfo');
+    const timerDigits = $('timerDigits');
+    const btnStart = $('btnStart');
+    const btnReset = $('btnReset');
+
+    // ---------- PERSISTÊNCIA ----------
+    function saveState() {
+      const data = {
+        exercises: state.exercises,
+        sequence: state.sequence,
+        restBetweenExercises: state.restBetweenExercises,
+        restBetweenCycles: state.restBetweenCycles,
+        totalCycles: state.totalCycles
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.exercises)) state.exercises = data.exercises;
+        if (Array.isArray(data.sequence)) state.sequence = data.sequence;
+        if (typeof data.restBetweenExercises === 'number') state.restBetweenExercises = data.restBetweenExercises;
+        if (typeof data.restBetweenCycles === 'number') state.restBetweenCycles = data.restBetweenCycles;
+        if (typeof data.totalCycles === 'number') state.totalCycles = data.totalCycles;
+      } catch (e) {}
+    }
+
+    // ---------- ÁUDIO ----------
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playBeep(freq, duration, volume) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.value = volume || 0.25;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+      osc.start(now);
+      gain.gain.setValueAtTime(volume || 0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.stop(now + duration);
+    }
+
+    function beepCountdown() { playBeep(880, 0.1, 0.22); }
+    function beepTransition() { playBeep(440, 0.35, 0.3); }
+    function beepFinish() {
+      playBeep(523, 0.18, 0.3);
+      setTimeout(() => playBeep(659, 0.18, 0.3), 200);
+      setTimeout(() => playBeep(784, 0.4, 0.35), 400);
+    }
+
+    // ---------- RENDER CHIPS ----------
+    function renderChips() {
+      chipsArea.querySelectorAll('.chip').forEach(c => c.remove());
+      if (state.exercises.length === 0) {
+        chipsEmpty.style.display = 'block';
+        return;
+      }
+      chipsEmpty.style.display = 'none';
+      state.exercises.forEach(name => {
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (state.editingChipName === name ? ' editing' : '');
+        chip.innerHTML = `<span>${escapeHtml(name)}</span><span class="chip-x">×</span>`;
+        chip.addEventListener('click', (e) => {
+          if (e.target.classList.contains('chip-x')) {
+            removeExercise(name);
+          } else {
+            editExercise(name);
+          }
+        });
+        chipsArea.appendChild(chip);
+      });
+      renderCombo();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderCombo() {
+      const current = comboExercise.value;
+      comboExercise.innerHTML = '<option value="">Selecione um exercício...</option>';
+      state.exercises.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        comboExercise.appendChild(opt);
+      });
+      if (state.exercises.includes(current)) comboExercise.value = current;
+    }
+
+    // ---------- CRUD EXERCÍCIOS ----------
+    function addOrUpdateExercise() {
+      const val = exerciseInput.value.trim();
+      if (!val) return;
+      if (state.editingChipName) {
+        // edição
+        const oldName = state.editingChipName;
+        const idx = state.exercises.indexOf(oldName);
+        if (idx > -1) {
+          if (val !== oldName && state.exercises.includes(val)) {
+            alert('Já existe um exercício com esse nome.');
+            return;
+          }
+          state.exercises[idx] = val;
+          // atualizar sequência também
+          state.sequence.forEach(s => { if (s.name === oldName) s.name = val; });
+        }
+        state.editingChipName = null;
+      } else {
+        if (state.exercises.includes(val)) {
+          alert('Exercício já cadastrado.');
+          return;
+        }
+        state.exercises.push(val);
+      }
+      exerciseInput.value = '';
+      saveState();
+      renderChips();
+      renderSequence();
+    }
+
+    function clearInput() {
+      exerciseInput.value = '';
+      state.editingChipName = null;
+      renderChips();
+      exerciseInput.focus();
+    }
+
+    function editExercise(name) {
+      state.editingChipName = name;
+      exerciseInput.value = name;
+      renderChips();
+      exerciseInput.focus();
+    }
+
+    function removeExercise(name) {
+      state.exercises = state.exercises.filter(e => e !== name);
+      state.sequence = state.sequence.filter(s => s.name !== name);
+      if (state.editingChipName === name) {
+        state.editingChipName = null;
+        exerciseInput.value = '';
+      }
+      saveState();
+      renderChips();
+      renderSequence();
+    }
+
+    // ---------- SEQUÊNCIA ----------
+    function addToSequence() {
+      const name = comboExercise.value;
+      if (!name) return;
+      const item = {
+        id: Date.now() + Math.random().toString(36).slice(2, 6),
+        name: name,
+        series: 3,
+        time: 30
+      };
+      state.sequence.push(item);
+      saveState();
+      renderSequence();
+    }
+
+    function renderSequence() {
+      sequenceList.innerHTML = '';
+      if (state.sequence.length === 0) {
+        sequenceList.innerHTML = '<div class="seq-empty">Adicione exercícios à sequência acima</div>';
+        return;
+      }
+      state.sequence.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'seq-item';
+        row.innerHTML = `
+          <div class="seq-name">${escapeHtml(item.name)}</div>
+          <div class="seq-field">
+            <label>Séries</label>
+            <input type="number" min="1" value="${item.series}" data-field="series" data-id="${item.id}" inputmode="numeric" />
+          </div>
+          <div class="seq-field">
+            <label>Tempo(s)</label>
+            <input type="number" min="1" value="${item.time}" data-field="time" data-id="${item.id}" inputmode="numeric" />
+          </div>
+          <button class="seq-remove" data-id="${item.id}" title="Remover">×</button>
+        `;
+        sequenceList.appendChild(row);
+      });
+    }
+
+    sequenceList.addEventListener('input', (e) => {
+      const target = e.target;
+      if (target.tagName !== 'INPUT') return;
+      const id = target.dataset.id;
+      const field = target.dataset.field;
+      const item = state.sequence.find(s => s.id === id);
+      if (!item) return;
+      let v = parseInt(target.value, 10);
+      if (isNaN(v) || v < 1) v = 1;
+      item[field] = v;
+      saveState();
+    });
+
+    sequenceList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('seq-remove')) {
+        const id = e.target.dataset.id;
+        state.sequence = state.sequence.filter(s => s.id !== id);
+        saveState();
+        renderSequence();
+      }
+    });
+
+    // ---------- CONFIG INPUTS ----------
+    function bindSettings() {
+      restExInput.addEventListener('change', () => {
+        state.restBetweenExercises = Math.max(0, parseInt(restExInput.value, 10) || 0);
+        restExInput.value = state.restBetweenExercises;
+        saveState();
+      });
+      restCycleInput.addEventListener('change', () => {
+        state.restBetweenCycles = Math.max(0, parseInt(restCycleInput.value, 10) || 0);
+        restCycleInput.value = state.restBetweenCycles;
+        saveState();
+      });
+      totalCyclesInput.addEventListener('change', () => {
+        state.totalCycles = Math.max(1, parseInt(totalCyclesInput.value, 10) || 1);
+        totalCyclesInput.value = state.totalCycles;
+        saveState();
+      });
+    }
+
+    // ---------- TIMER ----------
+    function formatTime(sec) {
+      sec = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function setPhaseUI(phase) {
+      timerPanel.classList.remove('phase-exercise', 'phase-rest');
+      if (phase === 'exercise') timerPanel.classList.add('phase-exercise');
+      else if (phase === 'rest_exercise' || phase === 'rest_cycle') timerPanel.classList.add('phase-rest');
+    }
+
+    function buildQueue() {
+      // Retorna lista linear de "blocos" a executar: { type, name, series, time, cycle, index }
+      const blocks = [];
+      const seq = state.sequence;
+      if (seq.length === 0) return blocks;
+      for (let c = 1; c <= state.totalCycles; c++) {
+        for (let i = 0; i < seq.length; i++) {
+          const ex = seq[i];
+          for (let s = 1; s <= ex.series; s++) {
+            blocks.push({
+              type: 'exercise',
+              name: ex.name,
+              series: s,
+              totalSeries: ex.series,
+              time: ex.time,
+              cycle: c,
+              index: i,
+              isLastInExercise: s === ex.series,
+              isLastInCycle: (i === seq.length - 1) && (s === ex.series)
+            });
+            // descanso entre exercícios (se não for o último bloco do ciclo)
+            if (!(i === seq.length - 1 && s === ex.series)) {
+              blocks.push({
+                type: 'rest_exercise',
+                time: state.restBetweenExercises,
+                cycle: c
+              });
+            }
+          }
+        }
+        // descanso entre ciclos (se não for o último ciclo)
+        if (c < state.totalCycles) {
+          blocks.push({
+            type: 'rest_cycle',
+            time: state.restBetweenCycles,
+            cycle: c
+          });
+        }
+      }
+      return blocks;
+    }
+
+    let queue = [];
+    let queuePos = 0;
+    let currentBlock = null;
+    let blockRemaining = 0;
+
+    function startTimer() {
+      if (state.isRunning && !state.isPaused) {
+        // pausar
+        state.isPaused = true;
+        state.isRunning = false;
+        clearInterval(intervalId);
+        btnStart.textContent = 'Continuar';
+        btnStart.classList.add('paused');
+        return;
+      }
+      if (state.isPaused) {
+        // continuar
+        state.isPaused = false;
+        state.isRunning = true;
+        btnStart.textContent = 'Pausar';
+        btnStart.classList.remove('paused');
+        intervalId = setInterval(tick, 1000);
+        return;
+      }
+      // iniciar do zero
+      if (state.sequence.length === 0) {
+        alert('Adicione exercícios à sequência antes de iniciar.');
+        return;
+      }
+      initAudio();
+      queue = buildQueue();
+      if (queue.length === 0) return;
+      queuePos = 0;
+      currentBlock = queue[0];
+      blockRemaining = currentBlock.time;
+      state.isRunning = true;
+      state.isPaused = false;
+      state.phase = 'exercise';
+      btnStart.textContent = 'Pausar';
+      btnStart.classList.remove('paused');
+      updateTimerUI();
+      beepTransition();
+      intervalId = setInterval(tick, 1000);
+    }
+
+    function tick() {
+      if (!state.isRunning) return;
+      blockRemaining--;
+      if (blockRemaining <= 3 && blockRemaining > 0) {
+        beepCountdown();
+      }
+      if (blockRemaining <= 0) {
+        advanceBlock();
+      } else {
+        updateTimerUI();
+      }
+    }
+
+    function advanceBlock() {
+      queuePos++;
+      if (queuePos >= queue.length) {
+        finishTimer();
+        return;
+      }
+      currentBlock = queue[queuePos];
+      blockRemaining = currentBlock.time;
+      state.phase = currentBlock.type;
+      if (currentBlock.type === 'exercise') {
+        beepTransition();
+      } else {
+        beepTransition();
+      }
+      updateTimerUI();
+    }
+
+    function finishTimer() {
+      clearInterval(intervalId);
+      intervalId = null;
+      state.isRunning = false;
+      state.isPaused = false;
+      state.phase = 'finished';
+      btnStart.textContent = 'Iniciar';
+      btnStart.classList.remove('paused');
+      phaseLabel.textContent = 'FINALIZADO';
+      timerExName.textContent = 'Treino concluído!';
+      timerInfo.textContent = '—';
+      timerDigits.textContent = '00:00';
+      setPhaseUI('rest');
+      beepFinish();
+    }
+
+    function updateTimerUI() {
+      if (!currentBlock) return;
+      setPhaseUI(currentBlock.type);
+      if (currentBlock.type === 'exercise') {
+        phaseLabel.textContent = 'EXERCÍCIO';
+        timerExName.textContent = currentBlock.name;
+        timerInfo.textContent = `Série ${currentBlock.series}/${currentBlock.totalSeries} • Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+      } else if (currentBlock.type === 'rest_exercise') {
+        phaseLabel.textContent = 'DESCANSO';
+        timerExName.textContent = 'Entre exercícios';
+        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+      } else if (currentBlock.type === 'rest_cycle') {
+        phaseLabel.textContent = 'DESCANSO';
+        timerExName.textContent = 'Entre ciclos';
+        timerInfo.textContent = `Ciclo ${currentBlock.cycle}/${state.totalCycles}`;
+      }
+      timerDigits.textContent = formatTime(blockRemaining);
+    }
+
+    function resetTimer() {
+      clearInterval(intervalId);
+      intervalId = null;
+      state.isRunning = false;
+      state.isPaused = false;
+      state.phase = 'idle';
+      currentBlock = null;
+      queue = [];
+      queuePos = 0;
+      blockRemaining = 0;
+      btnStart.textContent = 'Iniciar';
+      btnStart.classList.remove('paused');
+      timerPanel.classList.remove('phase-exercise', 'phase-rest');
+      phaseLabel.textContent = 'PRONTO';
+      timerExName.textContent = '—';
+      timerInfo.textContent = '—';
+      timerDigits.textContent = '00:00';
+    }
+
+    // ---------- EVENTOS ----------
+    btnConfirm.addEventListener('click', addOrUpdateExercise);
+    btnClear.addEventListener('click', clearInput);
+    exerciseInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addOrUpdateExercise();
+    });
+    btnAddSeq.addEventListener('click', addToSequence);
+    btnStart.addEventListener('click', startTimer);
+    btnReset.addEventListener('click', resetTimer);
+
+    // ---------- INIT ----------
+    function init() {
+      loadState();
+      restExInput.value = state.restBetweenExercises;
+      restCycleInput.value = state.restBetweenCycles;
+      totalCyclesInput.value = state.totalCycles;
+      renderChips();
+      renderSequence();
+      bindSettings();
+      resetTimer();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

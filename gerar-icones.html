@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gerar ícones — Open Jiu Jitsu Timer</title>
+<style>
+  body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; padding: 24px; background: #f9fafb; color: #111; }
+  canvas { border: 1px solid #ddd; border-radius: 8px; margin: 8px; background: #000; }
+  button { padding: 10px 16px; font-size: 15px; background: #FFA000; color: #000; font-weight: 800; border: none; border-radius: 8px; cursor: pointer; margin-top: 16px; }
+  button:hover { background: #FFC107; }
+  h1 { color: #0D47A1; }
+</style>
+</head>
+<body>
+<h1>Gerar ícones — Open Jiu Jitsu Timer</h1>
+<p>Fundo preto + arcos azuis + "OPEN" laranja + textos curvos. Baixa os 2 PNGs automaticamente.</p>
+
+<div>
+  <canvas id="c192" width="192" height="192"></canvas>
+  <canvas id="c512" width="512" height="512"></canvas>
+</div>
+
+<button id="baixar">⬇ Baixar os 2 arquivos</button>
+
+<script>
+function desenhar(canvas) {
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  // ---------- FUNDO PRETO ----------
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, size, size);
+
+  // ---------- ARCOS AZUIS ----------
+  const blue = '#0D47A1';
+  const blueLight = '#1565C0';
+  const orange = '#FFA000';
+
+  // Arco superior (externo)
+  ctx.strokeStyle = blue;
+  ctx.lineWidth = size * 0.065;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.44, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+
+  // Arco inferior (externo)
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.44, Math.PI * 0.08, Math.PI * 0.92);
+  ctx.stroke();
+
+  // Semicírculo azul superior (preenchido)
+  ctx.fillStyle = blueLight;
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.28, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Semicírculo azul inferior (preenchido)
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.28, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+
+  // Faixa preta central para destacar o "OPEN"
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, cy - size * 0.14, size, size * 0.28);
+
+  // ---------- TEXTO "JIU JITSU" (arco superior) ----------
+  desenharTextoEmArco(ctx, 'JIU JITSU', cx, cy, size * 0.345, Math.PI * 1.5, size * 0.085, orange, 600, true);
+
+  // ---------- TEXTO "LIFE STYLE" (arco inferior) ----------
+  desenharTextoEmArco(ctx, 'LIFE STYLE', cx, cy, size * 0.345, Math.PI * 0.5, size * 0.075, orange, 600, false);
+
+  // ---------- TEXTO "OPEN" CENTRAL ----------
+  ctx.fillStyle = orange;
+  ctx.font = `900 ${size * 0.30}px 'Segoe UI', Roboto, Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('OPEN', cx, cy + size * 0.015);
+}
+
+function desenharTextoEmArco(ctx, texto, cx, cy, raio, anguloCentral, fontSize, cor, peso, topo) {
+  ctx.save();
+  ctx.fillStyle = cor;
+  ctx.font = `${peso} ${fontSize}px 'Segoe UI', Roboto, Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const chars = texto.split('');
+  const totalAngle = Math.min(Math.PI * 0.75, chars.length * 0.11);
+
+  chars.forEach((ch, i) => {
+    const t = chars.length === 1 ? 0.5 : i / (chars.length - 1);
+    let ang;
+    if (topo) {
+      ang = anguloCentral - totalAngle / 2 + t * totalAngle;
+    } else {
+      ang = anguloCentral + totalAngle / 2 - t * totalAngle;
+    }
+    const x = cx + Math.cos(ang) * raio;
+    const y = cy + Math.sin(ang) * raio;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (topo) {
+      ctx.rotate(ang + Math.PI / 2);
+    } else {
+      ctx.rotate(ang - Math.PI / 2);
+    }
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+desenhar(document.getElementById('c192'));
+desenhar(document.getElementById('c512'));
+
+document.getElementById('baixar').addEventListener('click', () => {
+  [['c192', 'icon-192.png'], ['c512', 'icon-512.png']].forEach(([id, nome]) => {
+    document.getElementById(id).toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nome;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, 'image/png');
+  });
+});
+</script>
+</body>
+</html>
