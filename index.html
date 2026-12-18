@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0D47A1" />
   <title>Open Jiu-Jitsu Timer</title>
   <link rel="manifest" href="./manifest.json" />
@@ -24,74 +24,85 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    body {
       color: var(--text);
       font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 12px 40px;
-      max-width: 520px;
+      justify-content: flex-start;
+      padding: 10px 10px 18px;
+      max-width: 100%;
       margin: 0 auto;
+      gap: 0;
     }
 
     /* HEADER */
     header {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 10px;
       width: 100%;
+      flex-shrink: 0;
     }
     .arc-top {
-      width: 70px;
-      height: 7px;
-      border-radius: 7px 7px 0 0;
+      width: 60px;
+      height: 5px;
+      border-radius: 5px 5px 0 0;
       background: var(--blue);
-      margin: 0 auto 6px;
+      margin: 0 auto 4px;
     }
     h1 {
-      font-size: 1.35rem;
+      font-size: 1.2rem;
       font-weight: 900;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.2px;
       color: var(--orange);
       text-transform: uppercase;
-      line-height: 1.15;
+      line-height: 1.1;
     }
-    h1 span { color: var(--text); display: block; font-size: 0.85rem; letter-spacing: 3px; margin-top: 2px; }
+    h1 span { color: var(--text); display: block; font-size: 0.72rem; letter-spacing: 2.5px; margin-top: 1px; }
     .arc-bottom {
-      width: 70px;
-      height: 5px;
-      border-radius: 0 0 7px 7px;
+      width: 60px;
+      height: 4px;
+      border-radius: 0 0 5px 5px;
       background: var(--blue);
-      margin: 8px auto 0;
+      margin: 5px auto 0;
     }
 
     /* INPUT ROW */
     .input-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
     }
     .input-row input {
       flex: 1;
+      min-width: 0;
       background: var(--surface);
       border: 1.5px solid var(--border);
       color: var(--text);
-      padding: 14px 16px;
+      padding: 10px 12px;
       border-radius: var(--radius);
-      font-size: 1rem;
+      font-size: 0.95rem;
       outline: none;
       transition: border-color .2s;
     }
     .input-row input:focus { border-color: var(--orange); }
     .btn-ic {
-      width: 52px;
-      min-width: 52px;
+      width: 46px;
+      min-width: 46px;
       border: none;
       border-radius: var(--radius);
-      font-size: 1.4rem;
+      font-size: 1.3rem;
       font-weight: 900;
       cursor: pointer;
       transition: transform .1s, opacity .2s;
@@ -103,30 +114,33 @@
     /* CHIPS */
     .chips-area {
       width: 100%;
-      min-height: 56px;
+      min-height: 44px;
+      max-height: 76px;
+      overflow-y: auto;
       border: 1.5px dashed var(--border);
       border-radius: var(--radius);
-      padding: 10px;
+      padding: 7px 8px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
+      gap: 6px;
+      margin-bottom: 10px;
       align-content: flex-start;
+      flex-shrink: 0;
     }
     .chips-empty {
       color: var(--text-dim);
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       width: 100%;
       text-align: center;
       align-self: center;
-      padding: 8px 0;
+      padding: 4px 0;
     }
     .chip {
       background: var(--blue);
       color: var(--text);
-      padding: 8px 14px;
+      padding: 5px 11px;
       border-radius: 20px;
-      font-size: 0.85rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       border: 1.5px solid transparent;
@@ -134,26 +148,27 @@
       user-select: none;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .chip.editing { border-color: var(--orange); background: var(--blue-light); }
     .chip:active { opacity: .8; }
-    .chip .chip-x { color: var(--orange-light); font-weight: 900; font-size: 0.9rem; }
+    .chip .chip-x { color: var(--orange-light); font-weight: 900; font-size: 0.85rem; }
 
     /* SETTINGS */
     .settings {
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 7px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
-    .setting-field { display: flex; flex-direction: column; gap: 4px; }
+    .setting-field { display: flex; flex-direction: column; gap: 3px; }
     .setting-field.full { grid-column: 1 / -1; }
     .setting-field label {
-      font-size: 0.7rem;
+      font-size: 0.62rem;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       color: var(--text-dim);
       font-weight: 700;
     }
@@ -161,9 +176,9 @@
       background: var(--surface);
       border: 1.5px solid var(--border);
       color: var(--orange-light);
-      padding: 12px;
+      padding: 8px;
       border-radius: 10px;
-      font-size: 1rem;
+      font-size: 0.92rem;
       font-weight: 700;
       text-align: center;
       outline: none;
@@ -174,23 +189,25 @@
     /* COMBO ADD */
     .combo-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
     .combo-row select {
       flex: 1;
+      min-width: 0;
       background: var(--surface);
       border: 1.5px solid var(--border);
       color: var(--text);
-      padding: 13px 12px;
+      padding: 10px 10px;
       border-radius: var(--radius);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       outline: none;
       appearance: none;
       background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23FFA000'><path d='M7 10L2 4h10z'/></svg>");
       background-repeat: no-repeat;
-      background-position: right 12px center;
+      background-position: right 10px center;
     }
     .combo-row select:focus { border-color: var(--orange); }
     .btn-add {
@@ -198,9 +215,9 @@
       color: #fff;
       border: none;
       border-radius: var(--radius);
-      padding: 0 16px;
+      padding: 0 14px;
       font-weight: 800;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       letter-spacing: 0.5px;
       cursor: pointer;
       text-transform: uppercase;
@@ -212,53 +229,49 @@
     /* SEQUENCE */
     .sequence-title {
       width: 100%;
-      font-size: 0.75rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.9px;
       color: var(--text-dim);
       font-weight: 800;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
+      flex-shrink: 0;
     }
-    .sequence-list { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
-    .seq-empty { color: var(--text-dim); font-size: 0.8rem; text-align: center; padding: 10px; }
+    .sequence-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+      max-height: 165px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .seq-empty { color: var(--text-dim); font-size: 0.75rem; text-align: center; padding: 8px; }
     .seq-item {
       background: var(--surface);
       border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 7px 10px;
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
     .seq-name {
       flex: 1;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 700;
       color: var(--orange-light);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      min-width: 60px;
+      min-width: 50px;
     }
-    .seq-field { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .seq-field label { font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
-    .seq-field input {
-      width: 52px;
-      background: #000;
-      border: 1.5px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 6px 4px;
-      text-align: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      outline: none;
-    }
-    .seq-field input:focus { border-color: var(--orange); }
 
-    /* Tempo mm:ss */
-    .seq-time-group { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .seq-time-group label { font-size: 0.55rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    /* Tempo mm:ss (sem campo de séries) */
+    .seq-time-group { display: flex; flex-direction: column; align-items: center; gap: 1px; flex-shrink: 0; }
+    .seq-time-group label { font-size: 0.52rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
     .seq-time-inputs { display: flex; align-items: center; gap: 2px; }
     .seq-time-inputs input {
       width: 38px;
@@ -266,23 +279,24 @@
       border: 1.5px solid var(--border);
       color: var(--text);
       border-radius: 8px;
-      padding: 6px 2px;
+      padding: 5px 2px;
       text-align: center;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       outline: none;
     }
     .seq-time-inputs input:focus { border-color: var(--orange); }
-    .seq-time-inputs span { color: var(--orange); font-weight: 900; font-size: 0.9rem; }
+    .seq-time-inputs span { color: var(--orange); font-weight: 900; font-size: 0.85rem; }
 
     .seq-remove {
       background: transparent;
       border: none;
       color: var(--text-dim);
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 2px 5px;
       font-weight: 900;
+      flex-shrink: 0;
     }
     .seq-remove:active { color: var(--orange); }
 
@@ -291,40 +305,41 @@
       width: 100%;
       background: var(--surface);
       border: 2px solid var(--blue);
-      border-radius: 20px;
-      padding: 22px 16px 18px;
+      border-radius: 18px;
+      padding: 14px 12px 12px;
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       transition: background .3s, border-color .3s;
+      flex-shrink: 0;
     }
-    .timer-panel.phase-exercise { border-color: var(--orange); box-shadow: 0 0 24px rgba(255,160,0,.25); }
-    .timer-panel.phase-rest { border-color: var(--blue-light); box-shadow: 0 0 24px rgba(21,101,192,.3); }
-    .timer-panel.phase-prep { border-color: var(--orange-light); box-shadow: 0 0 24px rgba(255,193,7,.25); }
+    .timer-panel.phase-exercise { border-color: var(--orange); box-shadow: 0 0 20px rgba(255,160,0,.25); }
+    .timer-panel.phase-rest { border-color: var(--blue-light); box-shadow: 0 0 20px rgba(21,101,192,.3); }
+    .timer-panel.phase-prep { border-color: var(--orange-light); box-shadow: 0 0 20px rgba(255,193,7,.25); }
 
     .timer-phase-label {
-      font-size: 0.7rem;
+      font-size: 0.62rem;
       text-transform: uppercase;
-      letter-spacing: 2px;
+      letter-spacing: 1.8px;
       font-weight: 800;
       color: var(--text-dim);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .timer-ex-name {
-      font-size: 1.05rem;
+      font-size: 0.95rem;
       font-weight: 800;
       color: var(--orange-light);
-      margin-bottom: 4px;
-      min-height: 1.3em;
+      margin-bottom: 2px;
+      min-height: 1.2em;
     }
     .timer-info {
-      font-size: 0.72rem;
+      font-size: 0.66rem;
       color: var(--text-dim);
       letter-spacing: 0.5px;
-      margin-bottom: 10px;
-      min-height: 1em;
+      margin-bottom: 6px;
+      min-height: 0.9em;
     }
     .timer-digits {
-      font-size: 3.6rem;
+      font-size: 3rem;
       font-weight: 900;
       letter-spacing: 2px;
       color: var(--text);
@@ -336,15 +351,15 @@
     .timer-panel.phase-prep .timer-digits { color: var(--orange-light); }
 
     /* CONTROLS */
-    .controls { width: 100%; display: flex; gap: 10px; }
+    .controls { width: 100%; display: flex; gap: 8px; flex-shrink: 0; }
     .btn-ctrl {
       flex: 1;
       border: none;
       border-radius: var(--radius);
-      padding: 16px;
-      font-size: 1rem;
+      padding: 13px;
+      font-size: 0.95rem;
       font-weight: 900;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
       cursor: pointer;
       transition: transform .1s, opacity .2s;
@@ -352,16 +367,29 @@
     .btn-ctrl:active { transform: scale(0.97); }
     .btn-start { background: var(--orange); color: #000; }
     .btn-start.paused { background: var(--blue-light); color: #fff; }
-    .btn-reset { background: var(--surface-2); color: var(--text-dim); border: 1.5px solid var(--border); flex: 0 0 110px; }
+    .btn-reset { background: var(--surface-2); color: var(--text-dim); border: 1.5px solid var(--border); flex: 0 0 95px; }
 
     footer {
-      margin-top: 26px;
-      font-size: 0.68rem;
+      margin-top: 12px;
+      font-size: 0.62rem;
       letter-spacing: 2px;
       color: var(--text-dim);
       text-transform: uppercase;
+      flex-shrink: 0;
     }
     footer b { color: var(--orange); }
+
+    /* Ajuste fino para telas menores (ex: iPhone SE / celulares compactos) */
+    @media (max-height: 700px) {
+      body { padding: 6px 8px 10px; }
+      header { margin-bottom: 6px; }
+      h1 { font-size: 1.05rem; }
+      .chips-area { max-height: 62px; }
+      .sequence-list { max-height: 130px; }
+      .timer-digits { font-size: 2.5rem; }
+      .timer-panel { padding: 10px 10px 8px; }
+      .btn-ctrl { padding: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -440,7 +468,7 @@
     const STORAGE_KEY = 'ojj_timer_state_v1';
     const state = {
       exercises: [],
-      sequence: [], // { id, name, series, time } -> time em segundos
+      sequence: [], // { id, name, time } -> sem campo series (séries = ciclos)
       prepTime: 10,
       restBetweenExercises: 15,
       restBetweenCycles: 60,
@@ -495,7 +523,14 @@
         if (!raw) return;
         const data = JSON.parse(raw);
         if (Array.isArray(data.exercises)) state.exercises = data.exercises;
-        if (Array.isArray(data.sequence)) state.sequence = data.sequence;
+        if (Array.isArray(data.sequence)) {
+          // Mantém compatibilidade removendo 'series' antigo, pois agora séries = número de ciclos
+          state.sequence = data.sequence.map(s => ({
+            id: s.id || (Date.now() + Math.random().toString(36).slice(2, 6)),
+            name: s.name,
+            time: (typeof s.time === 'number' && s.time > 0) ? s.time : 30
+          }));
+        }
         if (typeof data.prepTime === 'number') state.prepTime = data.prepTime;
         if (typeof data.restBetweenExercises === 'number') state.restBetweenExercises = data.restBetweenExercises;
         if (typeof data.restBetweenCycles === 'number') state.restBetweenCycles = data.restBetweenCycles;
@@ -655,8 +690,7 @@
       const item = {
         id: Date.now() + Math.random().toString(36).slice(2, 6),
         name: name,
-        series: 3,
-        time: 30 // default 30s = 00:30
+        time: 30 // default 00:30
       };
       state.sequence.push(item);
       saveState();
@@ -675,10 +709,6 @@
         row.className = 'seq-item';
         row.innerHTML = `
           <div class="seq-name">${escapeHtml(item.name)}</div>
-          <div class="seq-field">
-            <label>Séries</label>
-            <input type="number" min="1" value="${item.series}" data-field="series" data-id="${item.id}" inputmode="numeric" />
-          </div>
           <div class="seq-time-group">
             <label>Tempo (mm:ss)</label>
             <div class="seq-time-inputs">
@@ -701,11 +731,7 @@
       const item = state.sequence.find(s => s.id === id);
       if (!item) return;
 
-      if (field === 'series') {
-        let v = parseInt(target.value, 10);
-        if (isNaN(v) || v < 1) v = 1;
-        item.series = v;
-      } else if (field === 'time-min' || field === 'time-sec') {
+      if (field === 'time-min' || field === 'time-sec') {
         const row = target.closest('.seq-time-inputs');
         const minInput = row.querySelector('[data-field="time-min"]');
         const secInput = row.querySelector('[data-field="time-sec"]');
@@ -777,34 +803,31 @@
       else if (phase === 'prep') timerPanel.classList.add('phase-prep');
     }
 
-    // Alterna exercícios por série a cada ciclo
+    // Alterna exercícios por ciclo (cada ciclo = 1 série de todos os exercícios)
     function buildQueue() {
       const blocks = [];
       const seq = state.sequence;
       if (seq.length === 0) return blocks;
 
+      const cyclesToRun = state.totalCycles;
+
       if (state.prepTime > 0) {
-        blocks.push({ type: 'prep', time: state.prepTime, cycle: 1, totalCycles: state.totalCycles });
+        blocks.push({ type: 'prep', time: state.prepTime, cycle: 1, totalCycles: cyclesToRun });
       }
 
-      const maxSeries = Math.max(...seq.map(ex => ex.series));
-      const cyclesToRun = Math.max(state.totalCycles, maxSeries);
-
       for (let s = 1; s <= cyclesToRun; s++) {
-        const activeExercises = seq.filter(ex => s <= ex.series);
-
-        activeExercises.forEach((ex, idx) => {
+        seq.forEach((ex, idx) => {
           blocks.push({
             type: 'exercise',
             name: ex.name,
             series: s,
-            totalSeries: ex.series,
+            totalSeries: cyclesToRun,
             time: ex.time,
             cycle: s,
             totalCycles: cyclesToRun
           });
 
-          if (idx < activeExercises.length - 1) {
+          if (idx < seq.length - 1) {
             blocks.push({
               type: 'rest_exercise',
               time: state.restBetweenExercises,
